@@ -11,11 +11,11 @@ export const configSchematics = createConfigSchematics()
     "select",
     {
       displayName: "Compression Level",
-      hint: "How aggressively to compress prompts. Gentle preserves more words, Aggressive maximizes token savings.",
+      hint: "How aggressively to compress prompts. Gentle and Balanced strip only filler words and discourse markers, so your questions and meaning survive intact. Aggressive also strips grammar words and common verbs for maximum token savings — opt in only if you trust the compression.",
       options: [
-        { value: "gentle", displayName: "Gentle (~20-30% reduction)" },
-        { value: "balanced", displayName: "Balanced (~45% reduction)" },
-        { value: "aggressive", displayName: "Aggressive (~60-70% reduction)" },
+        { value: "gentle", displayName: "Gentle (polite filler words only)" },
+        { value: "balanced", displayName: "Balanced (fillers + discourse markers, meaning-safe)" },
+        { value: "aggressive", displayName: "Aggressive (max savings, also strips grammar words)" },
       ],
     },
     "balanced",

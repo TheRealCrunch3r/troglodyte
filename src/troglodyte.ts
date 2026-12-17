@@ -246,6 +246,12 @@ function buildBatchedPhraseSet(phrases: Record<string, string>, wordChar: string
   };
 }
 
+// Filler phrases that begin with a pronoun ("you know", "I mean", "it seems") are ambiguous: the
+// same words form genuine questions/constructions when an auxiliary precedes them ("do you know",
+// "does it seem"). The phrase phase must not collapse those — see the guard in compress().
+const PRONOUN_INITIAL_FILLERS = new Set(['you', 'i', 'he', 'she', 'it', 'we', 'they']);
+const AUXILIARY_PRECEDES = /\b(?:do|does|did|can|could|will|would|shall|should|may|might|must|don't|doesn't|didn't|can't|couldn't|won't|wouldn't|shouldn't)\s*$/i;
+
 // FIX C1 (17.10.): command-scale messages at or below this many whitespace-separated tokens
 // skip phrase collapsing AND word filtering entirely. At this scale every word carries intent —
 // stripping verb+preposition from imperatives destroyed meaning ("go to troglodyte" →
@@ -647,7 +653,15 @@ export class Troglodyte {
     const activePhraseSet = isDe ? this.dePhraseSet : this.enPhraseSet;
 
     if (activePhraseSet.batchedRegex && !shortInputSkip) {
-      text = text.replace(activePhraseSet.batchedRegex, (match) => {
+      text = text.replace(activePhraseSet.batchedRegex, (match: string, offset: number, source: string) => {
+        // Guard: a pronoun-initial filler directly after an auxiliary verb is part of a question
+        // or auxiliary construction ("do you know", "does it seem", "do I mean"), not the filler
+        // tag — collapsing it there mangles the question. Leave it intact.
+        const firstWord = match.split(/\s+/)[0].toLowerCase();
+        if (PRONOUN_INITIAL_FILLERS.has(firstWord) && AUXILIARY_PRECEDES.test(source.slice(0, offset))) {
+          return match;
+        }
+
         // O(1) lookup keyed by lowercase phrase — no linear fallback scan (P4)
         const repl = activePhraseSet.replacements.get(match.toLowerCase());
 

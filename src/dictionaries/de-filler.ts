@@ -1,6 +1,12 @@
 /**
  * German filler words organized by compression level.
  * Source: Linguistic research, NLP resources
+ *
+ * Design principle (precision review): the balanced tier — the DEFAULT — strips only genuine
+ * fillers: polite words, interjections, and discourse markers. Anything carrying grammar or
+ * lexical content (articles, pronouns, prepositions, conjunctions, common verbs) is reserved
+ * for the aggressive tier, which the user opts into. Stripping content words by default mangles
+ * short prompts, so it must not happen in the default tier.
  */
 
 // Gentle tier: Only polite filler
@@ -9,9 +15,17 @@ export const DE_GENTLE = [
   'ähm', 'äh', 'hm', 'hmm', 'oh', 'ach', 'na', 'tja',
 ];
 
-// Balanced tier: ~250 high-frequency German words (deduplicated)
+// Balanced tier: genuine fillers only — courtesy, interjections, and discourse markers.
 export const DE_BALANCED = [
   ...DE_GENTLE,
+  // Discourse markers & modal particles (attitude/emphasis only, no propositional content)
+  'sozusagen', 'quasi', 'gewissermaßen', 'nun', 'immerhin',
+  'eigentlich', 'tatsächlich', 'halt', 'eben', 'überhaupt',
+];
+
+// Grammar & content words — carry meaning, so NEVER stripped at gentle/balanced. Stripped only
+// in aggressive mode. Moved here from the old balanced tier during the precision review.
+const DE_CONTENT = [
   // Articles
   'der', 'die', 'das', 'den', 'dem', 'des', 'ein', 'eine', 'einen', 'einem', 'eines',
   // Pronouns
@@ -19,7 +33,7 @@ export const DE_BALANCED = [
   'du', 'dich', 'dir', 'dein', 'deine', 'er', 'ihn', 'ihm', 'sein', 'seine',
   'sie', 'ihr', 'ihre', 'es', 'wir', 'euch', 'man', 'mensch',
   // Copulas
-  'ist', 'sind', 'war', 'waren', 'sein', 'gewesen', 'werde', 'werden', 'wurde',
+  'ist', 'sind', 'war', 'waren', 'gewesen', 'werde', 'werden', 'wurde',
   // Auxiliaries
   'haben', 'hat', 'habe', 'hatten', 'können', 'kann', 'müssen', 'sollen', 'dürfen',
   'mögen', 'mochte', 'wollen', 'will', 'wollte', 'musste', 'sollte', 'konnte',
@@ -35,25 +49,22 @@ export const DE_BALANCED = [
   'entweder', 'noch', 'sowohl', 'weder',
   // Demonstratives
   'dieser', 'diese', 'dieses', 'diesem', 'diesen', 'jener', 'jene', 'solch',
-  'solcher', 'selbst', 'selber', 'eben', 'gerade', 'nämlich',
-  // Quantifiers — negation words (nichts, keine/keiner/keines, niemand) were removed from
-  // this tier: stripping them inverts meaning ("nichts tun" → "tun"). English has no
-  // equivalents filtered anywhere ('nothing'/'no'/'nobody' are not on any EN list), so they
-  // are not re-listed in aggressive either. The dictionary-lint script enforces this rule.
+  'solcher', 'selbst', 'selber', 'gerade', 'nämlich',
+  // Quantifiers — negation words (nichts, keine/keiner/keines, niemand) stay out of every tier:
+  // stripping them inverts meaning. The dictionary-lint script enforces this.
   'alle', 'alles', 'viel', 'viele', 'vieler', 'mehr', 'mehrere', 'wenig',
   'wenige', 'manch', 'manche', 'jeder', 'jede', 'jedes', 'etwas',
   'irgend', 'irgendein', 'einige', 'verschiedene', 'zahlreiche',
-  // Intensifiers/Fillers
-  'auch', 'so', 'also', 'halt', 'mal', 'doch', 'eigentlich', 'tatsächlich',
-  'wirklich', 'sehr', 'ziemlich', 'schon', 'nur', 'allein', 'immer',
-  // 'nie'/'niemals' moved to DE_AGGRESSIVE — negation adverbs invert meaning when stripped
-  'oft', 'manchmal', 'häufig', 'selten',
+  // Degree / frequency / emphasis (not pure discourse markers)
+  'auch', 'so', 'also', 'mal', 'doch', 'wirklich', 'sehr', 'ziemlich', 'schon',
+  'nur', 'allein', 'immer', 'oft', 'manchmal', 'häufig', 'selten',
   'vielleicht', 'wahrscheinlich', 'sicher', 'klar', 'natürlich', 'freilich',
+  // Connective adverbs & time/place
   'übrigens', 'allerdings', 'jedoch', 'sonst', 'dann', 'jetzt', 'heute',
-  'morgen', 'gestern', 'hier', 'dort', 'da', 'wohin', 'her', 'weg', 'hin',
+  'morgen', 'gestern', 'hier', 'dort', 'wohin', 'her', 'weg', 'hin',
   'ran', 'rum', 'herum', 'dabei', 'davon', 'darum', 'damit', 'dafür',
   'dagegen', 'dazu', 'daher', 'darüber', 'darunter', 'dazwischen', 'dran',
-  'drauf', 'drin', 'drüber', 'drunter', 'ja', // 'nein' removed — negation (must survive; stripping inverts meaning)
+  'drauf', 'drin', 'drüber', 'drunter', 'ja',
   // High-frequency verbs
   'machen', 'macht', 'sagen', 'sagt', 'sagte', 'geben', 'gibt', 'gab',
   'nehmen', 'nimmt', 'nahm', 'finden', 'findet', 'fand', 'wissen', 'weiß',
@@ -70,16 +81,15 @@ export const DE_BALANCED = [
   'glaubt', 'glaubte', 'hoffen', 'hofft', 'hoffte', 'brauchen', 'braucht',
   'brauchte', 'darf', 'durfte', 'soll', 'muss', 'mag', 'kennen', 'kennt',
   'kannte', 'heißen', 'heißt', 'hieß',
-  // Filler words & hedging (curated from German stopword/filler lists; negation words like
-  // kaum/nicht deliberately excluded — enforced by dictionary-lint)
-  'einfach', 'sozusagen', 'quasi', 'gewissermaßen', 'irgendwie', 'irgendwelche',
-  'sogenannte', 'möglicherweise', 'eventuell', 'gegebenenfalls', 'letztendlich',
-  'grundsätzlich', 'überhaupt', 'nun', 'immerhin', 'gern', 'fast',
+  // Remaining fillers & hedging (not pure discourse markers)
+  'einfach', 'irgendwie', 'irgendwelche', 'sogenannte', 'möglicherweise',
+  'eventuell', 'gegebenenfalls', 'letztendlich', 'grundsätzlich', 'gern', 'fast',
 ];
 
-// Aggressive tier (deduplicated)
+// Aggressive tier: everything — fillers + grammar/content + more. Explicit opt-in.
 export const DE_AGGRESSIVE = [
   ...DE_BALANCED,
+  ...DE_CONTENT,
   // Negation adverbs — strippable in aggressive mode ONLY (mirrors EN 'never').
   'nie', 'niemals',
   'ihnen', 'ihrer', 'seinen', 'deren', 'dessen', 'welcher', 'welche', 'wer',

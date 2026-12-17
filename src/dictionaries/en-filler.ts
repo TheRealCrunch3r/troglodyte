@@ -1,6 +1,12 @@
 /**
  * English filler words organized by compression level.
  * Source: Linguistic research, NLP resources, COCA frequency lists
+ *
+ * Design principle (precision review): the balanced tier — the DEFAULT — strips only genuine
+ * fillers: polite words, interjections, and discourse markers. Anything carrying grammar or
+ * lexical content (articles, pronouns, prepositions, conjunctions, common verbs) is reserved
+ * for the aggressive tier, which the user opts into. Stripping content words by default is what
+ * mangled short prompts ("do you know what this plugin does?" → "what plugin?").
  */
 
 // Gentle tier: Only polite filler and basic courtesy words
@@ -9,9 +15,18 @@ export const EN_GENTLE = [
   'um', 'uh', 'oh', 'ah', 'wow', 'hmm', 'hmmm', 'well', 'okay', 'ok',
 ];
 
-// Balanced tier: ~300 high-frequency words safe to remove (deduplicated)
+// Balanced tier: genuine fillers only. These carry attitude/emphasis or courtesy, never
+// propositional content, so removing them can't alter what the user is asking or stating.
 export const EN_BALANCED = [
   ...EN_GENTLE,
+  // Discourse markers & emphasis fillers
+  'basically', 'literally', 'anyway', 'actually', 'indeed',
+];
+
+// Grammar & content words. These carry meaning, so they are NEVER stripped at gentle/balanced.
+// They remain strippable in aggressive mode (the user's explicit opt-in). Moved here from the
+// old balanced tier during the precision review — stripping them by default destroyed prompts.
+const EN_CONTENT = [
   // Articles
   'a', 'an', 'the',
   // Subject pronouns
@@ -19,10 +34,7 @@ export const EN_BALANCED = [
   'you', 'your', 'yours', 'yourself', 'yourselves',
   // Copulas
   'is', 'am', 'are', 'was', 'were', 'be', 'been', 'being',
-  // Auxiliaries — regression A1 (17.10.): modal auxiliaries will/would/could/should are NOT in the
-  // balanced list: they carry the modality frame of short requests, and stripping them turned
-  // "Please, could you help me with the bug?" into the meaningless "bug?". They remain strippable
-  // only via aggressive mode (re-listed there below). 'can'/'may'/'might' stay balanced-strippable.
+  // Auxiliaries (modal will/would/could/should stay aggressive-only; see EN_AGGRESSIVE)
   'have', 'has', 'had', 'do', 'does', 'did',
   'may', 'might', 'can', 'shall',
   // Prepositions
@@ -36,17 +48,15 @@ export const EN_BALANCED = [
   'although', 'though', 'if', 'whether', 'as', 'than', 'that', 'when', 'where',
   // Demonstratives
   'this', 'these', 'those', 'such',
-  // Quantifiers & Adverbs (deduplicated)
+  // Quantifiers & determiners
   'some', 'any', 'all', 'each', 'every', 'both', 'few', 'many', 'much', 'more',
   'most', 'other', 'another', 'same', 'own', 'enough', 'only', 'even', 'also',
+  // Degree / frequency / emphasis / evaluative adverbs (not pure discourse markers)
   'too', 'very', 'really', 'quite', 'rather', 'just', 'still', 'already',
-  'almost', 'nearly', 'obviously', 'clearly', 'certainly', 'definitely', 'absolutely', 'truly',
-  'honestly', 'seriously', 'essentially', 'generally', 'typically', 'usually',
-  'normally', 'commonly', 'frequently', 'often', 'regularly', 'always',
-  // 'never' moved OUT of balanced — negation adverbs invert meaning when stripped
-  // ("I never said that" → "I said that"). It stays strippable in aggressive mode only
-  // (re-listed in EN_AGGRESSIVE). The dictionary-lint script enforces this rule.
-  'ever', 'sometimes', 'rarely', 'seldom',
+  'almost', 'nearly', 'certainly', 'definitely', 'absolutely', 'truly',
+  'obviously', 'clearly', 'honestly', 'seriously', 'essentially',
+  'generally', 'typically', 'usually', 'normally', 'commonly', 'frequently', 'often',
+  'regularly', 'always', 'ever', 'sometimes', 'rarely', 'seldom',
   // High-frequency verbs (deduplicated)
   'get', 'got', 'go', 'goes', 'going', 'gone', 'make', 'made', 'take', 'took',
   'give', 'gave', 'know', 'knew', 'think', 'thought', 'see', 'saw', 'look',
@@ -99,21 +109,20 @@ export const EN_BALANCED = [
   'perform', 'execute', 'attain', 'gain',
   'earn', 'cost', 'charge', 'price', 'value', 'worth',
   'rich', 'poor', 'cheap', 'expensive', 'free', 'paid', 'affordable', 'costly',
-  // Discourse markers & emphasis fillers (curated from filler-word research)
-  'basically', 'literally', 'anyway', 'actually', 'indeed',
 ];
 
-// Aggressive tier: Everything + more (deduplicated)
+// Aggressive tier: everything — fillers + grammar/content + more. Explicit opt-in.
 export const EN_AGGRESSIVE = [
   ...EN_BALANCED,
-  // Modal auxiliaries — stripped here (aggressive only; kept in balanced mode, see note above)
+  ...EN_CONTENT,
+  // Modal auxiliaries — stripped here (aggressive only; kept out of balanced).
   'will', 'would', 'could', 'should',
   // Object pronouns
   'he', 'him', 'his', 'himself', 'she', 'her', 'hers', 'herself', 'it', 'its',
   'itself', 'they', 'them', 'their', 'theirs', 'themselves',
   // Relative pronouns
   'which', 'who', 'whom', 'whose', 'what', 'where', 'when', 'why', 'how',
-  // Intensifiers & Adverbs (deduplicated)
+  // Intensifiers & adverbs (deduplicated)
   'extremely', 'incredibly', 'absolutely', 'totally', 'completely', 'utterly',
   'highly', 'particularly', 'especially', 'fundamentally',
   'generally', 'typically', 'usually', 'normally', 'commonly', 'frequently',

@@ -47,9 +47,10 @@ console.log('--- Test Group 1: Word Filter Correctness ---');
 
 // FIX A1 regression: blacklist filtering + phrase removal must NOT shift surviving words.
 // Old code produced "you, help bug" style corruption (words moved onto each other's slots).
+// Safe balanced tier: only the polite filler "Please" is stripped; grammar/content survive.
 const t1Input = 'Please, could you help me with the bug?';
 const t1Output = troglodyte.compress(t1Input, { level: 'balanced', verbose: false });
-assertEq(t1Output, 'could help bug?', `A1 no word shifting (got "${t1Output}")`);
+assertEq(t1Output, 'could you help me with the bug?', `A1 no word shifting (got "${t1Output}")`);
 
 // German equivalent — under the C1 short-input guardrail this 5-token prompt now passes through
 // verbatim (previously expected "kannst du mir helfen?" after stripping "bitte" — that stripping
@@ -251,11 +252,12 @@ assertEq(c1Look, 'look at the error', `C1 short command with article passes thro
 const c1Boundary = troglodyte.compress('a b c d e f', { level: 'balanced' });
 assertEq(c1Boundary, 'a b c d e f', `C1 boundary: exactly 6 tokens is skipped (got "${c1Boundary}")`);
 
-// Beyond boundary (8 tokens) → word filtering resumes and strips fillers again
+// Beyond boundary (8 tokens) → C1 does not skip; filler stripping resumes. Grammar/content words
+// are preserved (safe balanced tier), so only the filler "please" is removed here.
 const c1Beyond = troglodyte.compress('fix the bug and add tests please now', { level: 'balanced' });
 assert(
-  !c1Beyond.includes('the') && !c1Beyond.toLowerCase().includes('please'),
-  `C1 boundary: >6 tokens are still filtered (got "${c1Beyond}")`
+  !c1Beyond.toLowerCase().includes('please') && c1Beyond.includes('the'),
+  `C1 boundary: >6 tokens still filtered (filler gone, content kept) (got "${c1Beyond}")`
 );
 
 // Protection must still apply to short inputs (URL survives)
@@ -332,6 +334,28 @@ const neverOut = troglodyte.compress('I never said that about the report yesterd
 assert(/\bnever\b/.test(neverOut), `Precision: "never" survives balanced filtering (got "${neverOut}")`);
 const nieOut = troglodyte.compress('Warum hast du mir das nie früher gesagt?', { language: 'de', level: 'balanced' });
 assert(/\bnie\b/.test(nieOut), `Precision: "nie" survives balanced filtering (got "${nieOut}")`);
+
+// FIX (precision review): a legitimate question must not be shredded into a fragment. The old
+// balanced tier stripped do/this/does/know AND the "you know" filler phrase collapsed inside
+// "do you know", turning "do you know what this plugin does?" into "what plugin?". Balanced now
+// keeps grammar/content words, and a pronoun-initial filler directly after an auxiliary is left
+// intact (it is part of the question, not a filler tag).
+const questionOut = troglodyte.compress('do you know what this plugin does?', { level: 'balanced' });
+assert(
+  /do you know/.test(questionOut) && /what this plugin does/.test(questionOut),
+  `Precision: question preserved, not shredded (got "${questionOut}")`
+);
+const seemsOut = troglodyte.compress('does it seem reasonable to you overall?', { level: 'balanced' });
+assert(
+  /it seem/.test(seemsOut),
+  `Precision: "it seems" after an auxiliary is not collapsed (got "${seemsOut}")`
+);
+// A genuine filler tag is still removed when it is NOT part of a question.
+const fillerOut = troglodyte.compress('the report is basically complete, you know,', { level: 'balanced' });
+assert(
+  !fillerOut.toLowerCase().includes('you know') && !fillerOut.toLowerCase().includes('basically'),
+  `Precision: filler still collapses outside questions (got "${fillerOut}")`
+);
 
 // FIX: per-language protection — EN filler 'um' is strippable, DE preposition 'um' is protected
 const umEn = troglodyte.compress('um, I really think this is wrong', { level: 'balanced' });
