@@ -19,8 +19,11 @@ export const EN_BALANCED = [
   'you', 'your', 'yours', 'yourself', 'yourselves',
   // Copulas
   'is', 'am', 'are', 'was', 'were', 'be', 'been', 'being',
-  // Auxiliaries
-  'have', 'has', 'had', 'do', 'does', 'did', 'will', 'would', 'could', 'should',
+  // Auxiliaries — regression A1 (17.10.): modal auxiliaries will/would/could/should are NOT in the
+  // balanced list: they carry the modality frame of short requests, and stripping them turned
+  // "Please, could you help me with the bug?" into the meaningless "bug?". They remain strippable
+  // only via aggressive mode (re-listed there below). 'can'/'may'/'might' stay balanced-strippable.
+  'have', 'has', 'had', 'do', 'does', 'did',
   'may', 'might', 'can', 'shall',
   // Prepositions
   'of', 'in', 'to', 'for', 'with', 'on', 'at', 'from', 'by', 'about', 'up', 'down',
@@ -39,7 +42,10 @@ export const EN_BALANCED = [
   'too', 'very', 'really', 'quite', 'rather', 'just', 'still', 'already',
   'almost', 'nearly', 'obviously', 'clearly', 'certainly', 'definitely', 'absolutely', 'truly',
   'honestly', 'seriously', 'essentially', 'generally', 'typically', 'usually',
-  'normally', 'commonly', 'frequently', 'often', 'regularly', 'always', 'never',
+  'normally', 'commonly', 'frequently', 'often', 'regularly', 'always',
+  // 'never' moved OUT of balanced — negation adverbs invert meaning when stripped
+  // ("I never said that" → "I said that"). It stays strippable in aggressive mode only
+  // (re-listed in EN_AGGRESSIVE). The dictionary-lint script enforces this rule.
   'ever', 'sometimes', 'rarely', 'seldom',
   // High-frequency verbs (deduplicated)
   'get', 'got', 'go', 'goes', 'going', 'gone', 'make', 'made', 'take', 'took',
@@ -93,11 +99,15 @@ export const EN_BALANCED = [
   'perform', 'execute', 'attain', 'gain',
   'earn', 'cost', 'charge', 'price', 'value', 'worth',
   'rich', 'poor', 'cheap', 'expensive', 'free', 'paid', 'affordable', 'costly',
+  // Discourse markers & emphasis fillers (curated from filler-word research)
+  'basically', 'literally', 'anyway', 'actually', 'indeed',
 ];
 
 // Aggressive tier: Everything + more (deduplicated)
 export const EN_AGGRESSIVE = [
   ...EN_BALANCED,
+  // Modal auxiliaries — stripped here (aggressive only; kept in balanced mode, see note above)
+  'will', 'would', 'could', 'should',
   // Object pronouns
   'he', 'him', 'his', 'himself', 'she', 'her', 'hers', 'herself', 'it', 'its',
   'itself', 'they', 'them', 'their', 'theirs', 'themselves',
@@ -110,6 +120,9 @@ export const EN_AGGRESSIVE = [
   'regularly', 'consistently', 'constantly', 'continuously', 'perpetually',
   'always', 'never', 'ever', 'however', 'moreover', 'furthermore', 'additionally',
   'either', 'neither', 'least', 'less', 'beyond',
+  // Hedging/epistemic modals — aggressive only: stripping them makes statements more
+  // assertive, so they must not sit in balanced.
+  'perhaps', 'probably', 'maybe', 'presumably',
 ];
 
 export const EN_BLACKLIST = {

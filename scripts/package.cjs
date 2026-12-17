@@ -76,7 +76,7 @@ console.log(`📦 Package created successfully!`);
 console.log(`   📍 Location: ${OUTPUT_PATH}`);
 console.log(`   📏 Size: ${sizeMB} MB\n`);
 
-// Helper functionunction copyDirRecursive(src, dest) {
+function copyDirRecursive(src, dest) {
   if (!fs.existsSync(dest)) {
     fs.mkdirSync(dest, { recursive: true });
   }

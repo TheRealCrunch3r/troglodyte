@@ -102,9 +102,13 @@ export const configSchematics = createConfigSchematics()
     },
     true,
   )
+  .field(
+    "exactTokenStats",
+    "boolean",
+    {
+      displayName: "Exact Token Stats (Model Tokenizer)",
+      hint: "Measure savings with the loaded model's real tokenizer for precise token counts. Adds a small per-message cost; disable for zero overhead (falls back to character-based savings).",
+    },
+    true,
+  )
   .build();
-
-/**
- * Type representing the plugin configuration values.
- */
-export type PluginConfig = typeof configSchematics;

@@ -1,5 +1,9 @@
 // Install script for Troglodyte LM Studio Plugin
-// This copies the built plugin to LM Studio's extensions/plugins directory
+//
+// Flow: stage the plugin files in a temporary directory next to the target, install and
+// verify dependencies THERE, and only then swap the staging dir into place. A failure at
+// any step leaves the previously installed plugin untouched. (The old flow renamed the
+// working install to a backup FIRST, so a failed `npm install` left the user broken.)
 
 const fs = require('fs');
 const path = require('path');
@@ -7,7 +11,8 @@ const { execSync } = require('child_process');
 
 // Configuration
 const PLUGIN_NAME = 'troglodyte';
-const SOURCE_DIR = process.cwd();
+const SOURCE_DIR = path.resolve(__dirname, '..'); // script location — works from any cwd
+const MAX_BACKUPS = 3; // keep at most this many .backup.* directories
 
 // Detect LM Studio plugins directory
 function getLmStudioPluginsDir() {
@@ -18,11 +23,10 @@ function getLmStudioPluginsDir() {
 
   // Default locations by platform
   const homeDir = process.env.HOME || process.env.USERPROFILE || '';
-  
+
   const possiblePaths = [
     path.join(homeDir, '.lmstudio', 'extensions', 'plugins'),
     path.join(homeDir, 'AppData', 'Roaming', 'LM Studio', 'plugins'),
-    path.join(process.cwd(), '..', '..'), // Fallback
   ];
 
   for (const p of possiblePaths) {
@@ -36,7 +40,7 @@ function getLmStudioPluginsDir() {
 }
 
 // Files/folders to EXCLUDE from installation (dev-only)
-const EXCLUDE = [
+const EXCLUDE = new Set([
   '.git',
   '.gitignore',
   '.lmstudio',      // Dev server entry points - NOT needed for production
@@ -44,20 +48,26 @@ const EXCLUDE = [
   'scripts',        // Build scripts not needed in installed plugin
   'tsconfig.json',  // TypeScript config not needed
   'node_modules',   // Will be reinstalled fresh
-  '*.md',           // Documentation files (optional, but saves space)
-];
+  'release',        // Packaging output
+  '.ai_toolbox_backups',
+  '.package-staging',
+  'tsconfig.tsbuildinfo',
+  'eslint.config.mjs',
+  'ecosystem.config.cjs',
+]);
 
 // Check if file/folder should be excluded
 function shouldExclude(name) {
   // Exact match
-  if (EXCLUDE.includes(name)) return true;
-  
-  // Pattern match for *.md files
+  if (EXCLUDE.has(name)) return true;
+
+  // Documentation (optional, saves space)
   if (name.endsWith('.md')) return true;
-  
-  // Backup directories
+
+  // Editor/backup artifacts (*.bak files, backup directories)
+  if (name.endsWith('.bak')) return true;
   if (name.includes('.backup.')) return true;
-  
+
   return false;
 }
 
@@ -88,6 +98,21 @@ function copyDir(src, dest) {
   }
 }
 
+// Keep only the MAX_BACKUPS most recent backup directories
+function pruneOldBackups(pluginsDir) {
+  const backupRe = new RegExp(`^${PLUGIN_NAME}\\.backup\\.`);
+  const backups = fs
+    .readdirSync(pluginsDir)
+    .filter((n) => backupRe.test(n))
+    .sort() // timestamp suffix sorts chronologically
+    .reverse();
+
+  for (const old of backups.slice(MAX_BACKUPS)) {
+    fs.rmSync(path.join(pluginsDir, old), { recursive: true, force: true });
+    console.log(`   🧹 Removed old backup: ${old}`);
+  }
+}
+
 // Main installation function
 function install() {
   console.log('📦 Installing Troglodyte Plugin...\n');
@@ -102,41 +127,42 @@ function install() {
 
   // Step 2: Get target directory
   const pluginsDir = getLmStudioPluginsDir();
+  if (!fs.existsSync(pluginsDir)) {
+    fs.mkdirSync(pluginsDir, { recursive: true });
+  }
   const targetDir = path.join(pluginsDir, PLUGIN_NAME);
   console.log(`📁 Target: ${targetDir}`);
 
-  // Step 3: Backup existing installation if any
-  if (fs.existsSync(targetDir)) {
-    const backupDir = `${targetDir}.backup.${Date.now()}`;
-    console.log(`⚠️  Existing plugin found, creating backup at: ${backupDir}`);
-    fs.renameSync(targetDir, backupDir);
-  }
-
-  // Step 4: Copy plugin files
+  // Step 3: Stage the plugin — the old install stays untouched until step 6
+  const stagingDir = `${targetDir}.staging`;
+  fs.rmSync(stagingDir, { recursive: true, force: true });
+  fs.mkdirSync(stagingDir, { recursive: true });
   console.log('📋 Copying files...');
-  copyDir(SOURCE_DIR, targetDir);
+  copyDir(SOURCE_DIR, stagingDir);
 
-  // Step 5: Install dependencies in target directory
+  // Step 4: Install dependencies IN THE STAGING DIR — failure here cannot hurt the old install
   console.log('🔧 Installing dependencies...');
   try {
-    execSync('npm install --production', { cwd: targetDir, stdio: 'inherit' });
+    execSync('npm install --production', { cwd: stagingDir, stdio: 'inherit' });
   } catch (error) {
     console.error('❌ Failed to install dependencies:', error.message);
+    fs.rmSync(stagingDir, { recursive: true, force: true });
+    console.error('   Previous installation left untouched.');
     process.exit(1);
   }
 
-  // Step 6: Verify installation
-  console.log('\n🔍 Verifying installation...');
+  // Step 5: Verify the staged installation before touching the live one
+  console.log('\n🔍 Verifying staged files...');
   const requiredFiles = [
     'manifest.json',
     'package.json',
     'dist/index.js',
-    'node_modules/@lmstudio/sdk'
+    'node_modules/@lmstudio/sdk',
   ];
-  
+
   let allPresent = true;
   for (const file of requiredFiles) {
-    const fullPath = path.join(targetDir, file);
+    const fullPath = path.join(stagingDir, file);
     if (fs.existsSync(fullPath)) {
       console.log(`   ✅ ${file}`);
     } else {
@@ -144,11 +170,34 @@ function install() {
       allPresent = false;
     }
   }
-  
+
   if (!allPresent) {
-    console.error('\n❌ Installation verification failed! Some required files are missing.');
+    console.error('\n❌ Staged installation incomplete! Aborting — previous installation left untouched.');
+    fs.rmSync(stagingDir, { recursive: true, force: true });
     process.exit(1);
   }
+
+  // Step 6: Swap — back up the old install, then move staging into place
+  let backupDir = null;
+  if (fs.existsSync(targetDir)) {
+    backupDir = `${targetDir}.backup.${Date.now()}`;
+    console.log(`⚠️  Existing plugin found, creating backup at: ${backupDir}`);
+    fs.renameSync(targetDir, backupDir);
+  }
+
+  try {
+    fs.renameSync(stagingDir, targetDir);
+  } catch (error) {
+    console.error('❌ Failed to move staged plugin into place:', error.message);
+    if (backupDir) {
+      fs.renameSync(backupDir, targetDir); // roll back to the previous install
+      console.log('   Rolled back to previous installation.');
+    }
+    process.exit(1);
+  }
+
+  // Step 7: Keep the backup history bounded
+  pruneOldBackups(pluginsDir);
 
   console.log('\n✅ Plugin installed successfully!\n');
   console.log('📝 Instructions:');

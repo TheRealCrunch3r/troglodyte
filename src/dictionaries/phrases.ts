@@ -1,6 +1,14 @@
-export const phrases: Record<string, string> = {
-  // ==================== ENGLISH PHRASES ====================
+/**
+ * Phrase → replacement dictionary, explicitly split by language.
+ *
+ * The Troglodyte constructor previously classified phrases into EN/DE with an
+ * umlaut/prefix heuristic, which misrouted German phrases such as "Hallo",
+ * "Guten Morgen", "Aufgrund der Tatsache, dass", "Um zu" or "Eigentlich" into the
+ * English set — they were dead in German mode and could leak English replacements
+ * into German text. Keeping the split explicit removes the heuristic entirely.
+ */
 
+export const ENGLISH_PHRASES: Record<string, string> = {
   // Polite openers
   'Hello there': '',
   'Hello': '',
@@ -125,8 +133,28 @@ export const phrases: Record<string, string> = {
   'can you tell me': 'tell',
   'could you tell me': 'tell',
 
-  // ==================== GERMAN PHRASES ====================
+  // Discourse markers & hedges (curated from filler-word research)
+  'you know': '',
+  'I mean': '',
+  'kind of': '',
+  'sort of': '',
+  'you see': '',
+  'the thing is': '',
+  'at the end of the day': '',
+  'by the way': '',
+  'in other words': '',
+  'so to speak': '',
+  'as it were': '',
+  'I think that': '',
+  'I think': '',
+  'it seems': '',
+  'in general': '',
+  'the fact of the matter is': '',
+  'a lot of': 'many',
+  'lots of': 'many',
+};
 
+export const GERMAN_PHRASES: Record<string, string> = {
   // German polite openers
   'Hallo': '',
   'Guten Morgen': '',
@@ -220,5 +248,8 @@ export const phrases: Record<string, string> = {
   'zeigen Sie mir': 'zeig',
   'sagen Sie mir': 'sag',
 
-  // ==================== END OF PROMPHRASES ====================
+  // German filler phrases (curated)
+  'im Grunde': '',
+  'im Wesentlichen': '',
+  'der Vollständigkeit halber': '',
 };
