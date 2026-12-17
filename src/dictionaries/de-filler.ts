@@ -1,6 +1,10 @@
 /**
  * German filler words organized by compression level.
- * Source: Linguistic research, NLP resources
+ * Source: Modalpartikeln-Forschung (Weydt 1969; Wikipedia "Modalpartikel" — Partikeln
+ * "bewirken keine Änderung der Wahrheitsbedingungen"), Füllwörter-Listen (korrektur.de,
+ * BachelorPrint), NLP resources. Tier boundary: only truth-condition-neutral particles,
+ * discourse markers and intensity adverbs sit in balanced; connectives (daher/jedoch/
+ * folglich) and scope-restrictors (vermutlich/tendenziell) stay aggressive-only.
  *
  * Design principle (precision review): the balanced tier — the DEFAULT — strips only genuine
  * fillers: polite words, interjections, and discourse markers. Anything carrying grammar or
@@ -11,16 +15,30 @@
 
 // Gentle tier: Only polite filler
 export const DE_GENTLE = [
-  'bitte', 'danke', 'danken', 'vielen', 'herzlich', 'freut',
-  'ähm', 'äh', 'hm', 'hmm', 'oh', 'ach', 'na', 'tja',
+  // Höflichkeit — reine Floskel, bei jeder Stufe gestrichen
+  'bitte', 'danke', 'danken', 'dank', 'vielen', 'herzlich', 'freut', 'gerne', 'gern',
+  // Interjektionen & Fülllaute
+  'ähm', 'äh', 'hm', 'hmm', 'oh', 'ach', 'na', 'tja', 'ui', 'pardon',
+  // Gruß- und Abschiedswörter (Füllwort-Charakter)
+  'hallo', 'hey', 'tschüss', 'bye', 'ciao', 'okay', 'ok',
 ];
 
-// Balanced tier: genuine fillers only — courtesy, interjections, and discourse markers.
+// Balanced tier: genuine fillers only — courtesy, interjections, discourse markers, modal
+// particles, and intensity adverbs. None carry propositional content, so removing them can't
+// alter what the user is asking or stating. Kept OUT (aggressive-only): hedges
+// ('vielleicht', 'wahrscheinlich'), frequency ('oft', 'immer'), quantifiers ('nur'), and
+// words that double as adjectives ('sicher' = safe, 'klar' = clear, 'natürlich' = natural) —
+// stripping those changes meaning, not just emphasis.
 export const DE_BALANCED = [
   ...DE_GENTLE,
-  // Discourse markers & modal particles (attitude/emphasis only, no propositional content)
-  'sozusagen', 'quasi', 'gewissermaßen', 'nun', 'immerhin',
-  'eigentlich', 'tatsächlich', 'halt', 'eben', 'überhaupt',
+  // Diskursmarker & Modalpartikeln (nur Ton/Haltung, kein propositionaler Inhalt —
+  // vgl. Wikipedia "Modalpartikel": keine Änderung der Wahrheitsbedingungen)
+  'sozusagen', 'quasi', 'gewissermaßen', 'nun', 'immerhin', 'übrigens',
+  'eigentlich', 'tatsächlich', 'halt', 'eben', 'überhaupt', 'durchaus', 'sogar',
+  'sicherlich', 'grundsätzlich', 'einfach',
+  // Intensivadverbien — Streichen mindert Betonung, nicht Bedeutung ("sehr kaputt" → "kaputt")
+  'wirklich', 'sehr', 'ziemlich', 'völlig', 'höchst', 'extrem',
+  'überaus', 'außerordentlich', 'enorm',
 ];
 
 // Grammar & content words — carry meaning, so NEVER stripped at gentle/balanced. Stripped only
@@ -56,11 +74,11 @@ const DE_CONTENT = [
   'wenige', 'manch', 'manche', 'jeder', 'jede', 'jedes', 'etwas',
   'irgend', 'irgendein', 'einige', 'verschiedene', 'zahlreiche',
   // Degree / frequency / emphasis (not pure discourse markers)
-  'auch', 'so', 'also', 'mal', 'doch', 'wirklich', 'sehr', 'ziemlich', 'schon',
+  'auch', 'so', 'also', 'mal', 'doch', 'schon',
   'nur', 'allein', 'immer', 'oft', 'manchmal', 'häufig', 'selten',
   'vielleicht', 'wahrscheinlich', 'sicher', 'klar', 'natürlich', 'freilich',
   // Connective adverbs & time/place
-  'übrigens', 'allerdings', 'jedoch', 'sonst', 'dann', 'jetzt', 'heute',
+  'allerdings', 'jedoch', 'sonst', 'dann', 'jetzt', 'heute',
   'morgen', 'gestern', 'hier', 'dort', 'wohin', 'her', 'weg', 'hin',
   'ran', 'rum', 'herum', 'dabei', 'davon', 'darum', 'damit', 'dafür',
   'dagegen', 'dazu', 'daher', 'darüber', 'darunter', 'dazwischen', 'dran',
@@ -82,8 +100,8 @@ const DE_CONTENT = [
   'brauchte', 'darf', 'durfte', 'soll', 'muss', 'mag', 'kennen', 'kennt',
   'kannte', 'heißen', 'heißt', 'hieß',
   // Remaining fillers & hedging (not pure discourse markers)
-  'einfach', 'irgendwie', 'irgendwelche', 'sogenannte', 'möglicherweise',
-  'eventuell', 'gegebenenfalls', 'letztendlich', 'grundsätzlich', 'gern', 'fast',
+  'irgendwie', 'irgendwelche', 'sogenannte', 'möglicherweise',
+  'eventuell', 'gegebenenfalls', 'letztendlich', 'fast',
 ];
 
 // Aggressive tier: everything — fillers + grammar/content + more. Explicit opt-in.
@@ -94,6 +112,16 @@ export const DE_AGGRESSIVE = [
   'nie', 'niemals',
   'ihnen', 'ihrer', 'seinen', 'deren', 'dessen', 'welcher', 'welche', 'wer',
   'was', 'wo', 'wie', 'genau',
+  // Konnektoren — tragen logische Beziehungen (nur aggressiv; vgl. korrektur.de:
+  // 'daher/jedoch/folglich' kennzeichnen Gedankengang und gehören nicht in balanced)
+  'trotzdem', 'dennoch', 'nichtsdestotrotz', 'gleichwohl', 'deswegen', 'deshalb',
+  'folglich', 'somit',
+  // Hedging/Epistemik — nur aggressiv (Streichen macht Aussagen assertiver)
+  'vermutlich', 'offenbar', 'anscheinend', 'angeblich', 'tendenziell',
+  // Häufigkeit — kodiert wie oft, nicht nur Betonung (nur aggressiv)
+  'meistens', 'meist', 'regelmäßig', 'beständig', 'fortwährend', 'gewöhnlich',
+  // Modalpartikeln mit Einschätzung/Quantor (nur aggressiv)
+  'wohl', 'etwa', 'ruhig', 'zumindest', 'wenigstens', 'annähernd', 'nahezu', 'bloß',
 ];
 
 export const DE_BLACKLIST = {

@@ -1,6 +1,9 @@
 /**
  * English filler words organized by compression level.
- * Source: Linguistic research, NLP resources, COCA frequency lists
+ * Source: filler-word & discourse-marker research (Schiffrin 1987; Maschler's
+ * interpersonal/referential/structural/cognitive taxonomy), COCA frequency lists,
+ * NLP filler-detection resources. Tier boundary follows the linguistic criterion that
+ * discourse markers "do not change the truth-conditional meaning" of a sentence.
  *
  * Design principle (precision review): the balanced tier — the DEFAULT — strips only genuine
  * fillers: polite words, interjections, and discourse markers. Anything carrying grammar or
@@ -11,16 +14,36 @@
 
 // Gentle tier: Only polite filler and basic courtesy words
 export const EN_GENTLE = [
+  // Courtesy & politeness — pure social filler, stripped at every level
   'please', 'thanks', 'thank', 'appreciate', 'appreciated', 'grateful', 'kindly', 'polite',
-  'um', 'uh', 'oh', 'ah', 'wow', 'hmm', 'hmmm', 'well', 'okay', 'ok',
+  // Hesitation fillers & interjections (no propositional content)
+  'um', 'uh', 'er', 'eh', 'hm', 'hmm', 'hmmm', 'oh', 'ah', 'ooh', 'wow', 'well',
+  'okay', 'ok', 'alright', 'hey',
+  // Mild exclamations (safe — carry no content)
+  'yikes', 'whoa', 'oops', 'yuck', 'ew', 'phew', 'gosh', 'gee', 'darn', 'drat',
 ];
 
-// Balanced tier: genuine fillers only. These carry attitude/emphasis or courtesy, never
-// propositional content, so removing them can't alter what the user is asking or stating.
+// Balanced tier: genuine fillers only — courtesy, discourse markers, stance words, and
+// intensity adverbs. None of these carry propositional content, so removing them can't
+// alter what the user is asking or stating: questions and commands survive intact
+// ("do you really know" → "do you know", "what is this actually doing" → unchanged core).
+// Grammar words (articles, pronouns, prepositions, conjunctions), content verbs, frequency/
+// quantifier adverbs ('almost', 'usually', 'only', 'still') and hedges ('maybe', 'perhaps')
+// stay in the aggressive tier — those DO carry meaning.
 export const EN_BALANCED = [
   ...EN_GENTLE,
-  // Discourse markers & emphasis fillers
-  'basically', 'literally', 'anyway', 'actually', 'indeed',
+  // Discourse markers & stance fillers — attitude/emphasis only, never content
+  'basically', 'literally', 'anyway', 'anyhow', 'actually', 'indeed', 'incidentally',
+  'essentially', 'fundamentally', 'honestly', 'frankly', 'admittedly', 'truthfully', 'candidly',
+  'obviously', 'clearly', 'certainly', 'surely', 'assuredly', 'positively',
+  'definitely', 'absolutely', 'truly', 'seriously',
+  // Intensity adverbs — removing them reduces emphasis, not meaning ("very broken" → "broken")
+  'very', 'really', 'quite', 'rather', 'somewhat', 'pretty', 'simply', 'just',
+  'extremely', 'incredibly', 'exceedingly', 'excessively', 'tremendously',
+  'greatly', 'intensely', 'hugely', 'massively', 'totally', 'completely', 'utterly',
+  'highly', 'particularly', 'especially',
+  // Focus/additive particles — emphasis only ("even the tests fail" → "the tests fail")
+  'even', 'also',
 ];
 
 // Grammar & content words. These carry meaning, so they are NEVER stripped at gentle/balanced.
@@ -50,11 +73,11 @@ const EN_CONTENT = [
   'this', 'these', 'those', 'such',
   // Quantifiers & determiners
   'some', 'any', 'all', 'each', 'every', 'both', 'few', 'many', 'much', 'more',
-  'most', 'other', 'another', 'same', 'own', 'enough', 'only', 'even', 'also',
-  // Degree / frequency / emphasis / evaluative adverbs (not pure discourse markers)
-  'too', 'very', 'really', 'quite', 'rather', 'just', 'still', 'already',
-  'almost', 'nearly', 'certainly', 'definitely', 'absolutely', 'truly',
-  'obviously', 'clearly', 'honestly', 'seriously', 'essentially',
+  'most', 'other', 'another', 'same', 'own', 'enough', 'only',
+  // Degree / frequency adverbs that still encode aspect or quantity (aggressive-only).
+  // Pure intensity adverbs moved up to EN_BALANCED; 'too'/'still'/'already'/'almost'/'nearly'
+  // stay here because removing them shifts meaning, not just emphasis.
+  'too', 'still', 'already', 'almost', 'nearly',
   'generally', 'typically', 'usually', 'normally', 'commonly', 'frequently', 'often',
   'regularly', 'always', 'ever', 'sometimes', 'rarely', 'seldom',
   // High-frequency verbs (deduplicated)
@@ -109,6 +132,16 @@ const EN_CONTENT = [
   'perform', 'execute', 'attain', 'gain',
   'earn', 'cost', 'charge', 'price', 'value', 'worth',
   'rich', 'poor', 'cheap', 'expensive', 'free', 'paid', 'affordable', 'costly',
+  // Software/dev verbs (aggressive tier — coding-assistant context)
+  'analyze', 'implement', 'integrate', 'configure', 'install', 'deploy', 'debug',
+  'test', 'verify', 'validate', 'check', 'examine', 'inspect', 'review', 'refactor',
+  'optimize', 'benchmark', 'monitor', 'track', 'log', 'record', 'document',
+  'specify', 'define', 'assign', 'allocate', 'initialize', 'instantiate', 'invoke',
+  'yield', 'throw', 'handle', 'process', 'parse', 'serialize', 'encode', 'decode',
+  'encrypt', 'decrypt', 'hash', 'sanitize', 'escape', 'wrap', 'unpack', 'compress',
+  'mount', 'connect', 'disconnect', 'bind', 'attach', 'detach', 'link', 'merge',
+  'branch', 'checkout', 'commit', 'fetch', 'clone', 'fork', 'stash', 'revert',
+  'reset', 'restore', 'backup', 'sync',
 ];
 
 // Aggressive tier: everything — fillers + grammar/content + more. Explicit opt-in.
@@ -122,16 +155,27 @@ export const EN_AGGRESSIVE = [
   'itself', 'they', 'them', 'their', 'theirs', 'themselves',
   // Relative pronouns
   'which', 'who', 'whom', 'whose', 'what', 'where', 'when', 'why', 'how',
-  // Intensifiers & adverbs (deduplicated)
-  'extremely', 'incredibly', 'absolutely', 'totally', 'completely', 'utterly',
-  'highly', 'particularly', 'especially', 'fundamentally',
+  // Frequency/connective adverbs — carry frequency or discourse-linking meaning, so they stay
+  // aggressive-only. Pure intensity adverbs (very/really/extremely/totally/...) now live in
+  // EN_BALANCED and reach aggressive via the spread above.
   'generally', 'typically', 'usually', 'normally', 'commonly', 'frequently',
   'regularly', 'consistently', 'constantly', 'continuously', 'perpetually',
   'always', 'never', 'ever', 'however', 'moreover', 'furthermore', 'additionally',
   'either', 'neither', 'least', 'less', 'beyond',
   // Hedging/epistemic modals — aggressive only: stripping them makes statements more
   // assertive, so they must not sit in balanced.
-  'perhaps', 'probably', 'maybe', 'presumably',
+  'perhaps', 'probably', 'maybe', 'presumably', 'possibly', 'supposedly', 'allegedly',
+  'apparently', 'seemingly', 'reportedly', 'arguably', 'ostensibly', 'approximately',
+  'fairly', 'virtually', 'practically',
+  // Conjunctive adverbs & discourse connectives — carry logical relations (aggressive only)
+  'nevertheless', 'nonetheless', 'notwithstanding', 'therefore', 'thus', 'hence',
+  'consequently', 'accordingly', 'likewise', 'similarly', 'instead', 'otherwise',
+  'meanwhile', 'subsequently', 'previously', 'besides', 'whereas',
+  // Frequency (aggressive only — additional; encode how often, not just emphasis)
+  'occasionally', 'repeatedly', 'nowadays',
+  // Quantifiers/degree that encode scope or quantity (aggressive only)
+  'barely', 'scarcely', 'hardly', 'entirely', 'wholly', 'fully', 'partly',
+  'partially', 'mostly', 'mainly', 'chiefly', 'primarily',
 ];
 
 export const EN_BLACKLIST = {

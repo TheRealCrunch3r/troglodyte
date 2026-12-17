@@ -371,6 +371,56 @@ assert(caseOut.includes('weil') && !caseOut.includes('Weil'), `Precision: lowerc
 const huge = 'word '.repeat(200001); // ~1M chars, above MAX_INPUT_LENGTH
 assert(troglodyte.compress(huge, { level: 'balanced' }) === huge, 'Precision: oversized input returned unchanged');
 
+// ==================== TEST 11: Balanced Rebalance (real savings, meaning-safe) ====================
+console.log('\n--- Test Group 11: Balanced Rebalance ---');
+
+// Regression: after the precision review the balanced tier was cut down to 23 words and
+// barely compressed anything. It now strips intensity adverbs + discourse/stance fillers —
+// words with no propositional content — so real prompts lose real tokens.
+const rebalanceIn = 'this function is really quite broken and basically useless';
+const rebalanceOut = troglodyte.compress(rebalanceIn, { level: 'balanced' });
+assert(
+  !/\breally\b/.test(rebalanceOut) && !/\bquite\b/.test(rebalanceOut) && !/\bbasically\b/.test(rebalanceOut)
+    && /\bbroken\b/.test(rebalanceOut) && /\buseless\b/.test(rebalanceOut),
+  `Rebalance: intensity fillers stripped, content survives (got "${rebalanceOut}")`
+);
+
+// Questions stay intact even with the expanded tier — only the intensity words go.
+const qReOut = troglodyte.compress('do you really know what this plugin actually does?', { level: 'balanced' });
+assert(
+  /do you know/.test(qReOut) && /what this plugin does/.test(qReOut),
+  `Rebalance: question preserved, intensity words stripped (got "${qReOut}")`
+);
+
+// Hedges and modals must NOT be stripped at balanced (removing them makes statements assertive).
+const hedgeOut = troglodyte.compress('maybe you should check the cache, it is probably fine', { level: 'balanced' });
+assert(
+  /\bmaybe\b/.test(hedgeOut) && /\bprobably\b/.test(hedgeOut) && /\bshould\b/.test(hedgeOut),
+  `Rebalance: hedges/modals survive balanced (got "${hedgeOut}")`
+);
+
+// Frequency/quantifier adverbs carry scope ("usually" ≠ always, "almost" ≠ done) — aggressive only.
+const freqOut = troglodyte.compress('the test usually passes but sometimes it fails almost every run', { level: 'balanced' });
+assert(
+  /\busually\b/.test(freqOut) && /\bsometimes\b/.test(freqOut) && /\balmost\b/.test(freqOut),
+  `Rebalance: frequency/quantifier adverbs survive balanced (got "${freqOut}")`
+);
+
+// German: intensity fillers stripped; hedges and quantifiers survive.
+const deReOut = troglodyte.compress('das ist wirklich sehr kaputt, vielleicht liegt das nur an dem Cache', { language: 'de', level: 'balanced' });
+assert(
+  !/\bwirklich\b/.test(deReOut) && !/\bsehr\b/.test(deReOut)
+    && /\bvielleicht\b/.test(deReOut) && /\bnur\b/.test(deReOut),
+  `Rebalance: DE intensity stripped, hedge/quantifier survive (got "${deReOut}")`
+);
+
+// Measurable savings: a filler-rich prompt must lose a real share of tokens at balanced.
+const tokenCount = (s: string) => s.split(/\s+/).filter(Boolean).length;
+const savIn = 'Honestly, this API is basically returning stale data and it is really annoying. Could you please fix that?';
+const savOut = troglodyte.compress(savIn, { level: 'balanced' });
+const savedPct = ((tokenCount(savIn) - tokenCount(savOut)) / tokenCount(savIn)) * 100;
+assert(savedPct >= 20, `Rebalance: balanced removes a real share of tokens (${savedPct.toFixed(1)}%)`);
+
 // ==================== SUMMARY ====================
 console.log('\n📊 Test Summary:');
 console.log(`✅ Passed: ${passed}`);
